@@ -33,7 +33,7 @@ npm run preview   # sert le build pour vérification
 
 - Vitesse : un tour en 24 s à 2 s (échelle logarithmique), ≈ 7 s par
   défaut ; curseur masqué sous `prefers-reduced-motion`.
-- Un trait trop court pour être une forme (< 8 points ou boîte englobante
+- Un trait trop court pour être une forme (< 4 points ou boîte englobante
   minuscule) est ignoré et l'animation précédente reprend.
 - Au chargement, l'exemple « Croche » est affiché pour que la démo ne
   soit jamais vide.

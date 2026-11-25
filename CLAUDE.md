@@ -15,8 +15,8 @@ publiable. Il arrive via le template `demo-template` ; adapte la section
   forme d'exemple), et une chaîne de cercles en rotation — épicycles
   pilotés par une transformée de Fourier discrète — la redessine en
   boucle. Un curseur règle le nombre de cercles pour voir
-  l'approximation s'affiner. Première version fonctionnelle en cours de
-  finition sur `feat/epicycle`.
+  l'approximation s'affiner. Première version fonctionnelle fusionnée
+  dans `main`, prête pour l'intégration au portfolio (slug `epicycle`).
 
 ## Règles non négociables
 
