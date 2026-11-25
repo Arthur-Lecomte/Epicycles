@@ -11,12 +11,12 @@ publiable. Il arrive via le template `demo-template` ; adapte la section
   son portfolio [arthurlecomte.fr](https://arthurlecomte.fr), sous
   `/demos/<slug>/`. Ce repo reste la source de vérité du code ; le
   portfolio n'en héberge qu'une copie du build.
-- **Ritournelle** : on dessine une forme à main levée (ou on choisit une
+- **Épicycle** : on dessine une forme à main levée (ou on choisit une
   forme d'exemple), et une chaîne de cercles en rotation — épicycles
   pilotés par une transformée de Fourier discrète — la redessine en
   boucle. Un curseur règle le nombre de cercles pour voir
   l'approximation s'affiner. Première version fonctionnelle en cours de
-  finition sur `feat/ritournelle`.
+  finition sur `feat/epicycle`.
 
 ## Règles non négociables
 

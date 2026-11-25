@@ -1,4 +1,4 @@
-# Ritournelle
+# Épicycle
 
 Démo pour [arthurlecomte.fr](https://arthurlecomte.fr) : on dessine une
 forme d'un seul trait, et une chaîne de cercles en rotation — des
