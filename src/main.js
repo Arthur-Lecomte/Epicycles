@@ -11,13 +11,14 @@ const circlesValue = document.getElementById('circles-value');
 const speedInput = document.getElementById('speed');
 const showCirclesInput = document.getElementById('show-circles');
 const clearButton = document.getElementById('clear');
+const inviteText = invite.textContent;
 
 const COLORS = {
   stroke: '#ffd27d',
   watermark: 'rgba(148, 163, 184, 0.3)',
   trailGlow: 'rgba(255, 193, 94, 0.22)',
   trail: '#ffd27d',
-  circle: 'rgba(148, 163, 184, 0.25)',
+  circle: 'rgba(148, 163, 184, 0.55)', // >= 3:1 on the stage (WCAG 1.4.11)
   arm: 'rgba(196, 205, 220, 0.5)',
   penHalo: 'rgba(255, 210, 125, 0.35)',
   pen: '#ffffff',
@@ -98,13 +99,15 @@ function requestRender() {
 // --------------------------------------------------------------------------
 // Rendering
 
-const toX = (p) => view.w / 2 + p.x * view.scale;
-const toY = (p) => view.h / 2 + p.y * view.scale;
+// Scalar on purpose: drawChain calls these every frame for every circle,
+// and object arguments would allocate in the hot loop.
+const toX = (x) => view.w / 2 + x * view.scale;
+const toY = (y) => view.h / 2 + y * view.scale;
 
 function tracePath(points, count, closed) {
   ctx.beginPath();
-  ctx.moveTo(toX(points[0]), toY(points[0]));
-  for (let i = 1; i < count; i++) ctx.lineTo(toX(points[i]), toY(points[i]));
+  ctx.moveTo(toX(points[0].x), toY(points[0].y));
+  for (let i = 1; i < count; i++) ctx.lineTo(toX(points[i].x), toY(points[i].y));
   if (closed) ctx.closePath();
 }
 
@@ -158,6 +161,8 @@ function drawChain() {
   let y = offset.y;
   ctx.lineWidth = 1;
   for (let k = 0; k < used; k++) {
+    // Must match the term evaluation in reconstructPath (fourier.js), or
+    // the live pen drifts off the precomputed trail.
     const phi = 2 * Math.PI * terms[k].freq * t + terms[k].phase;
     const nx = x + terms[k].amp * Math.cos(phi);
     const ny = y + terms[k].amp * Math.sin(phi);
@@ -165,13 +170,13 @@ function drawChain() {
       const r = terms[k].amp * view.scale;
       if (r > 0.75) {
         ctx.beginPath();
-        ctx.arc(toX({ x, y }), toY({ x, y }), r, 0, 2 * Math.PI);
+        ctx.arc(toX(x), toY(y), r, 0, 2 * Math.PI);
         ctx.strokeStyle = COLORS.circle;
         ctx.stroke();
       }
       ctx.beginPath();
-      ctx.moveTo(toX({ x, y }), toY({ x, y }));
-      ctx.lineTo(toX({ x: nx, y: ny }), toY({ x: nx, y: ny }));
+      ctx.moveTo(toX(x), toY(y));
+      ctx.lineTo(toX(nx), toY(ny));
       ctx.strokeStyle = COLORS.arm;
       ctx.stroke();
     }
@@ -179,8 +184,8 @@ function drawChain() {
     y = ny;
   }
 
-  const px = toX({ x, y });
-  const py = toY({ x, y });
+  const px = toX(x);
+  const py = toY(y);
   ctx.beginPath();
   ctx.arc(px, py, 6, 0, 2 * Math.PI);
   ctx.fillStyle = COLORS.penHalo;
@@ -194,6 +199,14 @@ function drawChain() {
 // --------------------------------------------------------------------------
 // Content changes
 
+// The invite is a status live region: toggling its text (rather than a
+// `hidden` attribute) is what makes the result of « Effacer » audible to
+// screen readers. Derived from state so no call site can desync it.
+function syncInvite() {
+  const text = state.stroke === null && state.analysis === null ? inviteText : '';
+  if (invite.textContent !== text) invite.textContent = text;
+}
+
 function adopt(points) {
   const source = resampleClosed(points);
   if (!source) return;
@@ -203,7 +216,7 @@ function adopt(points) {
   state.phase = 0;
   // Without animation the full reconstruction is shown straight away.
   state.trailComplete = reducedMotion.matches;
-  invite.hidden = true;
+  syncInvite();
   syncLoop();
   requestRender();
 }
@@ -214,7 +227,7 @@ function clearScene() {
   state.trail = null;
   state.phase = 0;
   state.trailComplete = false;
-  invite.hidden = false;
+  syncInvite();
   syncLoop();
   requestRender();
 }
@@ -245,18 +258,23 @@ function strokeIsUsable(stroke) {
   return Math.hypot(maxX - minX, maxY - minY) > 0.04;
 }
 
+// Only one pointer may draw: the one that started the stroke. A second
+// finger, or a mouse press during a touch stroke, is ignored entirely.
+let activePointer = null;
+
 canvas.addEventListener('pointerdown', (e) => {
-  if (!e.isPrimary) return;
+  if (state.stroke !== null || e.button !== 0) return;
   e.preventDefault();
   canvas.setPointerCapture(e.pointerId);
+  activePointer = e.pointerId;
   state.stroke = [normPoint(e)];
-  invite.hidden = true;
+  syncInvite();
   syncLoop();
   requestRender();
 });
 
 canvas.addEventListener('pointermove', (e) => {
-  if (!state.stroke) return;
+  if (state.stroke === null || e.pointerId !== activePointer) return;
   const p = normPoint(e);
   const last = state.stroke[state.stroke.length - 1];
   if (Math.hypot(p.x - last.x, p.y - last.y) < 0.003) return;
@@ -264,15 +282,16 @@ canvas.addEventListener('pointermove', (e) => {
   requestRender();
 });
 
-function endStroke() {
-  if (!state.stroke) return;
+function endStroke(e) {
+  if (state.stroke === null || e.pointerId !== activePointer) return;
+  activePointer = null;
   const stroke = state.stroke;
   state.stroke = null;
   if (strokeIsUsable(stroke)) {
     adopt(stroke);
   } else {
     // Too small to mean anything: resume whatever was there before.
-    invite.hidden = state.analysis !== null;
+    syncInvite();
     syncLoop();
     requestRender();
   }
@@ -326,7 +345,8 @@ document.addEventListener('visibilitychange', () => {
 });
 
 new IntersectionObserver((entries) => {
-  inViewport = entries[0].isIntersecting;
+  // Batched records arrive oldest-first: only the last one is current.
+  inViewport = entries[entries.length - 1].isIntersecting;
   syncLoop();
 }).observe(canvas);
 
@@ -341,15 +361,32 @@ reducedMotion.addEventListener('change', () => {
 
 function resize() {
   const rect = stage.getBoundingClientRect();
-  view.dpr = window.devicePixelRatio || 1;
+  const dpr = window.devicePixelRatio || 1;
+  if (rect.width === view.w && rect.height === view.h && dpr === view.dpr) return;
+  view.dpr = dpr;
   view.w = rect.width;
   view.h = rect.height;
   view.scale = Math.min(view.w, view.h);
-  canvas.width = Math.round(view.w * view.dpr);
-  canvas.height = Math.round(view.h * view.dpr);
-  requestRender();
+  canvas.width = Math.round(view.w * dpr);
+  canvas.height = Math.round(view.h * dpr);
+  // Resizing the backing store just wiped the bitmap, and this frame's rAF
+  // callbacks have already run (ResizeObserver fires after them): repaint
+  // synchronously or the frame is presented blank.
+  render();
+}
+
+// ResizeObserver only sees CSS-pixel changes; a devicePixelRatio change with
+// an unchanged layout (monitor switch, browser zoom) needs its own watcher,
+// re-armed each time because the media query hardcodes the current ratio.
+function watchPixelRatio() {
+  const query = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+  query.addEventListener('change', () => {
+    resize();
+    watchPixelRatio();
+  }, { once: true });
 }
 
 resize();
 new ResizeObserver(resize).observe(stage);
+watchPixelRatio();
 adopt(EXAMPLES[0].points());

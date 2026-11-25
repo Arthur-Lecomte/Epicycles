@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="Dessinez une forme : une chaîne de cercles en rotation (épicycles de Fourier) la redessine en boucle."
+      content="Dessinez une forme&nbsp;: une chaîne de cercles en rotation (épicycles de Fourier) la redessine en boucle."
     />
     <title>Ritournelle — une forme redessinée par des cercles</title>
   </head>
@@ -14,17 +14,18 @@
       <header>
         <h1>Ritournelle</h1>
         <p class="tagline">
-          Dessinez une forme d'un seul trait : une chaîne de cercles la rejoue
-          en boucle, comme un air qui revient.
+          Dessinez une forme d'un seul trait&nbsp;: une chaîne de cercles la
+          rejoue en boucle, comme un air qui revient.
         </p>
       </header>
 
       <div class="stage">
         <canvas
           id="scene"
-          aria-label="Zone de dessin. Tracez une forme à main levée ; des cercles en rotation la redessinent ensuite en boucle. Les boutons de formes d'exemple remplissent cette zone sans dessiner."
+          role="img"
+          aria-label="Zone de dessin. Tracez une forme à main levée ; des cercles en rotation la redessinent ensuite en boucle. Les boutons de formes d'exemple remplissent cette zone sans que vous ayez à dessiner."
         ></canvas>
-        <p id="invite" hidden>Dessinez ici, d'un seul trait.</p>
+        <p id="invite" role="status">Dessinez ici, d'un seul trait.</p>
       </div>
 
       <div class="controls">

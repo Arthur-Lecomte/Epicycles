@@ -66,6 +66,8 @@ canvas {
   cursor: crosshair;
 }
 
+/* Live region: JS toggles its text content, not its visibility, so that
+   screen readers announce the change. Empty text renders nothing. */
 #invite {
   position: absolute;
   inset: 0;
@@ -74,10 +76,6 @@ canvas {
   margin: 0;
   color: var(--muted);
   pointer-events: none;
-}
-
-#invite[hidden] {
-  display: none;
 }
 
 .controls {

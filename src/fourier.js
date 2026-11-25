@@ -79,6 +79,8 @@ export function reconstructPath({ offset, terms }, count, samples = SAMPLES) {
     let x = offset.x;
     let y = offset.y;
     for (let k = 0; k < used; k++) {
+      // Must match the term evaluation in drawChain (main.js), or the live
+      // pen drifts off this precomputed trail.
       const phi = 2 * Math.PI * terms[k].freq * t + terms[k].phase;
       x += terms[k].amp * Math.cos(phi);
       y += terms[k].amp * Math.sin(phi);
