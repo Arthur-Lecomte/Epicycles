@@ -243,8 +243,10 @@ function normPoint(e) {
   };
 }
 
+// Permissive on purpose: a very fast flick can yield only a handful of
+// pointermove events; the bounding-box test below is the real gate.
 function strokeIsUsable(stroke) {
-  if (stroke.length < 8) return false;
+  if (stroke.length < 4) return false;
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
